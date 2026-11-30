@@ -14,7 +14,8 @@ OUT="$LINEAGE_ROOT/out/target/product/gts210wifi"
 DEST="${1:-$HOME/android/release}"
 SCRIPT_DIR="$(dirname -- "$(readlink -f "${BASH_SOURCE[0]}")")"
 
-ROM=$(ls -t "$OUT"/lineage-24.0-*-UNOFFICIAL-gts210wifi.zip | head -1)
+# Le plus récent par date dans le nom (out/ peut garder d'anciens noms liés au même fichier)
+ROM=$(ls "$OUT"/lineage-24.0-*-UNOFFICIAL-gts210wifi.zip | sort | tail -1)
 [[ -f "$ROM" && -f "$OUT/recovery.img" ]] || { echo "Build introuvable dans $OUT" >&2; exit 1; }
 
 # Le recovery publié ne doit contenir aucune clé adb personnelle
