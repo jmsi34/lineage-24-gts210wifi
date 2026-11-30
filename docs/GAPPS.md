@@ -44,7 +44,7 @@ L'APK charge ses bibliothèques natives directement depuis l'archive (`extractNa
 bibliothèques stockées sans compression). On peut donc l'installer comme les anciennes GApps le
 faisaient : en appli système privilégiée.
 
-`gapps-erofs-fix.zip` (dans les [Releases](../../../releases/latest)) fait cela depuis le recovery :
+`gapps-erofs-fix.zip` (dans les [Releases](https://github.com/jmsi34/lineage-24-gts210wifi/releases/latest)) fait cela depuis le recovery :
 
 1. extrait `apex_payload.img` avec `fsck.erofs --extract` (outil inclus dans le recovery de cette
    ROM, voir `patches-t810/device_gts210wifi/0003-*`) ;

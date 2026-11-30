@@ -1,6 +1,6 @@
 # Compiler LineageOS 24.0 pour la SM-T810
 
-Les fichiers des [Releases](../../../releases/latest) sont produits exactement par cette procédure.
+Les fichiers des [Releases](https://github.com/jmsi34/lineage-24-gts210wifi/releases/latest) sont produits exactement par cette procédure.
 
 ## Machine
 

@@ -19,7 +19,7 @@
 
 ### Fichiers de ce portage
 
-Dans les [Releases](../../../releases/latest) :
+Dans les [Releases](https://github.com/jmsi34/lineage-24-gts210wifi/releases/latest) :
 
 | Fichier | Rôle |
 |---|---|

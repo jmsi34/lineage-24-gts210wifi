@@ -5,7 +5,7 @@ Portage **non officiel** de LineageOS 24.0 (Android 17) pour la Galaxy Tab S2 9.
 GApps, et reconstruction depuis les sources.
 
 > *English summary: unofficial LineageOS 24.0 (Android 17) build for the Galaxy Tab S2 9.7 Wi-Fi
-> (SM-T810). Prebuilt ROM + recovery in [Releases](../../releases/latest). Install guide:
+> (SM-T810). Prebuilt ROM + recovery in [Releases](https://github.com/jmsi34/lineage-24-gts210wifi/releases/latest). Install guide:
 > [docs/INSTALL.md](docs/INSTALL.md) (French). MindTheGapps 17 needs the
 > [GmsCore EROFS fix](docs/GAPPS.md) on this 3.10 kernel.*
 
@@ -33,7 +33,7 @@ Testé sur une SM-T810 (bootloader T810XXU2DRH1, Android 7.0 Samsung avant flash
 
 | Quoi | Où |
 |---|---|
-| ROM, recovery (Odin / Heimdall), correctif GApps | [Releases](../../releases/latest) |
+| ROM, recovery (Odin / Heimdall), correctif GApps | [Releases](https://github.com/jmsi34/lineage-24-gts210wifi/releases/latest) |
 | MindTheGapps 17.0.0 **arm** (optionnel) | [MindTheGapps-17.0.0-arm](https://github.com/MindTheGapps/17.0.0-arm/releases) |
 | Firmware Samsung (Android 7.0) si la tablette est encore en 5.x / 6.x | Mise à jour OTA / Smart Switch, ou [Bifrost](https://github.com/zacharee/SamloaderKotlin/releases) |
 | Pilotes USB Samsung (Windows) | [developer.samsung.com/android-usb-driver](https://developer.samsung.com/android-usb-driver) |
