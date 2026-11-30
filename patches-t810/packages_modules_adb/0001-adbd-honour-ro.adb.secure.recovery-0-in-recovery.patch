@@ -1,0 +1,35 @@
+From 5e10453459f29137973a9ca3dce383219819aa0b Mon Sep 17 00:00:00 2001
+From: gts210wifi port <noreply@localhost>
+Date: Mon, 30 Nov 2026 09:35:01 +0000
+Subject: [PATCH] adbd: honour ro.adb.secure.recovery=0 in recovery
+
+Recovery only allowed key-less adb when the device reported an unlocked bootloader or a
+debuggable build. Samsung bootloaders never report orange, and Lineage userdebug sets
+ro.debuggable=0, so sideload needed keys although recovery requires physical access.
+
+Change-Id: I2b4daf1e8d4916894b13bb6fc1cf6ddcf82fa6f3
+---
+ daemon/main.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/daemon/main.cpp b/daemon/main.cpp
+index 87e56dd..7428aaf 100644
+--- a/daemon/main.cpp
++++ b/daemon/main.cpp
+@@ -228,6 +228,13 @@ int adbd_main() {
+         auth_required &= android::base::GetBoolProperty("ro.adb.secure.recovery", true);
+ #endif
+     }
++#if defined(__ANDROID_RECOVERY__)
++    // Some bootloaders (Samsung) never report "orange", so recovery kept requiring keys although
++    // it can only be entered with the device in hand. Honour an explicit ro.adb.secure.recovery=0.
++    if (!android::base::GetBoolProperty("ro.adb.secure.recovery", true)) {
++        auth_required = false;
++    }
++#endif
+ #endif
+ 
+     // Our external storage path may be different than apps, since
+-- 
+2.53.0
+

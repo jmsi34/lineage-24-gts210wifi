@@ -1,0 +1,32 @@
+From 8758b530d6e915a10fce3c16d6ecac26b1382cb6 Mon Sep 17 00:00:00 2001
+From: gts210wifi port <noreply@localhost>
+Date: Mon, 30 Nov 2026 09:35:01 +0000
+Subject: [PATCH] gts210wifi: allow adb without keys in recovery
+
+The Samsung bootloader never reports ro.boot.verifiedbootstate=orange, so adbd kept
+requiring an authorized key in recovery and adb sideload answered "unauthorized" on any
+computer. Set ro.adb.secure.recovery=0, honoured by the patched recovery adbd.
+
+Change-Id: I2df809071662313f5bc192f2db65ca4487da90c0
+---
+ rootdir/etc/init.recovery.universal5433.rc | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/rootdir/etc/init.recovery.universal5433.rc b/rootdir/etc/init.recovery.universal5433.rc
+index 852bdb7..1a9f247 100644
+--- a/rootdir/etc/init.recovery.universal5433.rc
++++ b/rootdir/etc/init.recovery.universal5433.rc
+@@ -24,3 +24,10 @@
+ 
+ on early-init
+     setprop sys.usb.configfs 0
++
++# adb sans clé dans le recovery, comme un recovery officiel sur bootloader déverrouillé : le
++# bootloader Samsung ne déclare jamais ro.boot.verifiedbootstate=orange, et le recovery ne
++# satteint quavec la tablette en main. adbd (variante recovery, packages/modules/adb) lit
++# cette propriété au démarrage.
++on init
++    setprop ro.adb.secure.recovery 0
+-- 
+2.53.0
+

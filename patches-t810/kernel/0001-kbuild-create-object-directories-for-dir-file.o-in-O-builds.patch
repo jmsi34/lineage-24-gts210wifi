@@ -1,0 +1,32 @@
+From 0b3a525648b663583871eae55f6591ef761838db Mon Sep 17 00:00:00 2001
+From: LineageOS Builder <builder@localhost>
+Date: Sat, 28 Nov 2026 11:21:21 +0000
+Subject: [PATCH] kbuild: create object directories for dir/file.o in O= builds
+
+obj-dirs only listed the directories of composite objects and of
+subdir/built-in.o, so objects written as obj-y += dir/file.o (Samsung
+tima_uevent, muic/universal, ...) had no output directory in an
+out-of-tree build and gcc failed to open their dependency file.
+List the directories of every obj-y entry, as later kbuild does.
+
+Change-Id: I999adb4af798957ed38e9292eee59dc494c241d0
+---
+ scripts/Makefile.lib | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/scripts/Makefile.lib b/scripts/Makefile.lib
+index c28585df..ed20126f 100644
+--- a/scripts/Makefile.lib
++++ b/scripts/Makefile.lib
+@@ -63,7 +63,7 @@ multi-objs   := $(multi-objs-y) $(multi-objs-m)
+ subdir-obj-y := $(filter %/built-in.o, $(obj-y))
+ 
+ # $(obj-dirs) is a list of directories that contain object files
+-obj-dirs := $(dir $(multi-objs) $(subdir-obj-y))
++obj-dirs := $(dir $(multi-objs) $(obj-y))
+ 
+ # Replace multi-part objects by their individual parts, look at local dir only
+ real-objs-y := $(foreach m, $(filter-out $(subdir-obj-y), $(obj-y)), $(if $(strip $($(m:.o=-objs)) $($(m:.o=-y))),$($(m:.o=-objs)) $($(m:.o=-y)),$(m))) $(extra-y)
+-- 
+2.53.0
+

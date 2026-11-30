@@ -1,0 +1,29 @@
+From 9ad18cf1117ce1fde5480f39f834e1422e9d11ac Mon Sep 17 00:00:00 2001
+From: LineageOS Builder <builder@localhost>
+Date: Sat, 28 Nov 2026 17:04:39 +0000
+Subject: [PATCH] java: give metalava an explicit 8 GB heap
+
+Without -Xmx the JVM caps the heap at 25% of physical RAM, which makes
+metalava fail with OutOfMemoryError on low-memory build hosts.
+
+Change-Id: I15adc03eaa6191f581a09376a0e6c5e451ec7f4d
+---
+ java/config/droidstubs.go | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/java/config/droidstubs.go b/java/config/droidstubs.go
+index de8f22e..92b0154 100644
+--- a/java/config/droidstubs.go
++++ b/java/config/droidstubs.go
+@@ -69,6 +69,8 @@ var (
+ 
+ 	metalavaVmFlags = []string{
+ 		"-J-XX:ReservedCodeCacheSize=128m",
++		// gts210wifi : le tas par défaut (25 % de la RAM) ne suffit pas sur une machine à 7 Go.
++		"-J-Xmx8g",
+ 	}
+ 
+ 	MetalavaVmFlags = strings.Join(metalavaVmFlags, " ")
+-- 
+2.53.0
+

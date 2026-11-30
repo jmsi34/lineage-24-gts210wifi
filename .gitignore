@@ -1,0 +1,5 @@
+release/
+out/
+*.zip
+*.img
+*.tar.md5

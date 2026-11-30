@@ -1,0 +1,112 @@
+#!/system/bin/sh
+#
+# GmsCore EROFS fix — à flasher dans Lineage Recovery JUSTE APRÈS MindTheGapps.
+#
+# MindTheGapps 17 livre les services Google Play (com.google.android.gms) dans un APEX
+# (com.google.android.gmssystem*.apex) dont le contenu est en EROFS. Les noyaux 3.10 (Galaxy
+# Tab S2, Exynos 5433…) ne savent pas monter EROFS : l'APEX n'est jamais activé, GmsCore n'est
+# jamais installé et l'assistant de configuration Google reste bloqué sur « Un instant… ».
+#
+# Ce zip extrait l'APEX avec fsck.erofs (présent dans le recovery de cette ROM) et installe son
+# contenu comme une appli système classique :
+#   /system/product/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk
+#   /system/product/etc/permissions/privapp-permissions-gmscore.xml
+#   /system/product/etc/sysconfig/preinstalled-packages-gmscore.xml
+# puis supprime l'APEX. Un script addon.d conserve ces fichiers lors des mises à jour de la ROM.
+# Aucun fichier Google n'est contenu dans ce zip.
+
+OUTFD="/proc/self/fd/$2"
+ZIPFILE="$3"
+TMP=/tmp/gmscore-fix
+MNT=/mnt/system
+
+ui_print() { echo "ui_print $1" > "$OUTFD"; echo "ui_print" > "$OUTFD"; }
+abort() { ui_print "ERREUR : $1"; cleanup; exit 1; }
+cleanup() { rm -rf "$TMP"; [ -n "$WE_MOUNTED" ] && umount "$MNT" 2>/dev/null; }
+
+ui_print "=============================================="
+ui_print " GmsCore EROFS fix (noyaux sans EROFS)"
+ui_print "=============================================="
+
+command -v fsck.erofs >/dev/null 2>&1 || abort "fsck.erofs absent du recovery. Utilise le recovery fourni avec cette ROM (build du 2026-11-30 ou plus récent)."
+
+# --- Montage de /system (system-as-root : la racine de la partition contient system/) ---
+mkdir -p "$MNT"
+if grep -q " $MNT " /proc/mounts; then
+  mount -o remount,rw "$MNT" || abort "impossible de remonter $MNT en écriture"
+else
+  BLK=""
+  for f in /etc/recovery.fstab /etc/fstab* /system/etc/recovery.fstab; do
+    [ -f "$f" ] || continue
+    BLK=$(awk '$1 ~ /^\/dev\// && ($2 == "/system" || $2 == "/" || $2 == "/mnt/system") {print $1; exit}' "$f")
+    [ -n "$BLK" ] && break
+  done
+  if [ -z "$BLK" ]; then
+    for b in /dev/block/by-name/system /dev/block/bootdevice/by-name/system \
+             /dev/block/platform/*/by-name/SYSTEM /dev/block/platform/*/by-name/system; do
+      [ -e "$b" ] && { BLK="$b"; break; }
+    done
+  fi
+  [ -n "$BLK" ] || abort "partition system introuvable"
+  mount -o rw "$BLK" "$MNT" || abort "montage de $BLK impossible"
+  WE_MOUNTED=1
+fi
+
+if [ -d "$MNT/system/product" ]; then S="$MNT/system"; else S="$MNT"; fi
+P="$S/product"
+[ -d "$P" ] || abort "dossier product introuvable dans $S"
+
+# --- Déjà corrigé ? ---
+APEX=$(ls "$P"/apex/com.google.android.gmssystem*.apex 2>/dev/null | head -1)
+if [ -z "$APEX" ]; then
+  if [ -f "$P/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk" ]; then
+    ui_print "GmsCore est déjà installé en priv-app : rien à faire."
+    cleanup; exit 0
+  fi
+  abort "APEX GmsCore introuvable. Flashe d'abord MindTheGapps 17 (arm), puis ce zip."
+fi
+ui_print "APEX trouvé : $(basename "$APEX")"
+
+# --- Extraction ---
+rm -rf "$TMP"; mkdir -p "$TMP/root"
+ui_print "Extraction de l'image EROFS…"
+unzip -o -q -d "$TMP" "$APEX" apex_payload.img || abort "apex_payload.img introuvable dans l'APEX"
+fsck.erofs --extract="$TMP/root" "$TMP/apex_payload.img" >/dev/null 2>&1 \
+  || abort "fsck.erofs n'a pas pu extraire l'image"
+rm -f "$TMP/apex_payload.img"
+
+APK=$(ls "$TMP"/root/priv-app/*/*.apk 2>/dev/null | head -1)
+[ -n "$APK" ] || abort "aucun APK dans l'APEX"
+PERM=$(ls "$TMP"/root/etc/permissions/*.xml 2>/dev/null | head -1)
+SYSC=$(ls "$TMP"/root/etc/sysconfig/*.xml 2>/dev/null | head -1)
+
+# --- Installation ---
+ui_print "Installation de GmsCore en appli système…"
+rm -f "$APEX" "$P/etc/sysconfig/allowed_apex_com.google.android.gmssystem.xml"
+rmdir "$P/apex" 2>/dev/null
+mkdir -p "$P/priv-app/PrebuiltGmsCore" "$P/etc/permissions" "$P/etc/sysconfig"
+cp "$APK" "$P/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk" || abort "copie de l'APK impossible (espace libre ?)"
+[ -n "$PERM" ] && cp "$PERM" "$P/etc/permissions/privapp-permissions-gmscore.xml"
+[ -n "$SYSC" ] && cp "$SYSC" "$P/etc/sysconfig/preinstalled-packages-gmscore.xml"
+
+# --- addon.d : conserver la correction lors des mises à jour de la ROM ---
+mkdir -p "$S/addon.d"
+unzip -o -p "$ZIPFILE" addon.d/99-gmscore-erofs-fix.sh > "$S/addon.d/99-gmscore-erofs-fix.sh"
+
+# --- Droits et contextes SELinux ---
+for f in "$P/priv-app/PrebuiltGmsCore" "$P/priv-app/PrebuiltGmsCore/PrebuiltGmsCore.apk" \
+         "$P/etc/permissions/privapp-permissions-gmscore.xml" \
+         "$P/etc/sysconfig/preinstalled-packages-gmscore.xml" "$S/addon.d/99-gmscore-erofs-fix.sh"; do
+  [ -e "$f" ] || continue
+  chown 0:0 "$f"
+  if [ -d "$f" ]; then chmod 0755 "$f"; else chmod 0644 "$f"; fi
+  chcon u:object_r:system_file:s0 "$f"
+done
+chmod 0755 "$S/addon.d/99-gmscore-erofs-fix.sh"
+
+sync
+ui_print "Terminé : $(basename "$APK") installé."
+ui_print "Fais un Factory reset (Format data) si la tablette a déjà"
+ui_print "démarré avec les GApps non corrigées, puis redémarre."
+cleanup
+exit 0

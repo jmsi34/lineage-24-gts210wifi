@@ -1,0 +1,30 @@
+From 0293c0067ffcdd5aa42886403824abd7e49d7a05 Mon Sep 17 00:00:00 2001
+From: gts210wifi port <noreply@localhost>
+Date: Mon, 30 Nov 2026 09:37:05 +0000
+Subject: [PATCH] gts210wifi: ship fsck.erofs in recovery
+
+MindTheGapps 17 ships GmsCore inside an EROFS APEX, and the 3.10 kernel has no EROFS
+support, so Google Play services never install. fsck.erofs --extract lets a recovery zip
+unpack the APEX into a regular priv-app.
+
+Change-Id: I5e0825307521fe7328e2643c3deeefde318c2f7f
+---
+ device.mk | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/device.mk b/device.mk
+index ac6db60..e982d83 100644
+--- a/device.mk
++++ b/device.mk
+@@ -58,3 +58,8 @@ $(call inherit-product, vendor/samsung/gts210wifi/gts210wifi-vendor.mk)
+ # « Format data » rendait /data et /cache inutilisables (EINVAL au montage).
+ PRODUCT_COPY_FILES += \
+     system/extras/ext4_utils/mke2fs.conf:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/mke2fs.conf
++
++# Recovery : fsck.erofs pour extraire les APEX EROFS (MindTheGapps 17 met GmsCore dans un
++# APEX EROFS que le noyau 3.10 ne sait pas monter). Utilisé par le zip de correction GApps.
++PRODUCT_PACKAGES += \
++    fsck.erofs.recovery
+-- 
+2.53.0
+
